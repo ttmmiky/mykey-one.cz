@@ -52,6 +52,7 @@ body{overflow-x:hidden}
 .js .rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
 .js .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}}
+/* timeline */
 .tl{margin-top:3.5rem;background:var(--surface);border:1px solid var(--line);border-radius:.75rem;padding:1rem}
 .tctl{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem}
 .tctl button{font:600 .9rem var(--body);background:var(--ink);color:var(--bg);border:0;border-radius:.4rem;padding:.5rem .9rem;cursor:pointer;min-width:6.5rem}
@@ -98,6 +99,8 @@ footer{padding:1.5rem 0 2.5rem;color:var(--muted);font-size:.95rem}
 .chip{border:2px solid var(--line);border-radius:.5rem;padding:.9rem 1.5rem;font-weight:600}
 .card .btn{margin-top:1.25rem}
 @media (max-width:40rem){nav a:not(.keep){display:none}.btn.ghost{margin:.75rem 0 0}}
+
+/* ===== upgrade ===== */
 body{background-color:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--ink) 10%,transparent) 1px,transparent 1px);background-size:22px 22px}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;margin:0 -1.25rem;padding:.8rem 1.25rem;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
 header.stuck{border-bottom-color:var(--line)}
@@ -154,7 +157,9 @@ button.btn{border:0;font:600 1rem var(--body);cursor:pointer}
 .logo{font:800 1.3rem var(--head);letter-spacing:-.02em}
 .logo small{font:600 .65em var(--body);color:var(--muted);margin-left:-.45rem;align-self:flex-end;padding-bottom:.25rem}
 .hero h1{font-size:clamp(2.4rem,6vw,4.4rem)}
-@media (max-width:40rem){#}
+nav a.cz{background:var(--accent);color:var(--accent-ink);padding:.45rem .9rem;border-radius:.5rem}
+nav a.cz:hover{color:var(--accent-ink);filter:brightness(1.1)}
+@media (max-width:40rem){#nav a.cz{text-align:center;margin-top:.3rem}}
 .hero-emb{width:min(22rem,78%);aspect-ratio:382/269;margin:0 auto 1.5rem;background:var(--emb) center/contain no-repeat;filter:drop-shadow(0 18px 36px color-mix(in srgb,var(--accent) 38%,transparent));animation:fl 6s ease-in-out infinite alternate}
 @keyframes fl{to{transform:translateY(-12px)}}
 @media (min-width:62rem){.hero-emb{position:absolute;top:1rem;right:0;width:26rem;margin:0}.hero h1{max-width:11ch}.hero .lead,.hero .typed{max-width:30rem}}
@@ -166,16 +171,18 @@ button.btn{border:0;font:600 1rem var(--body);cursor:pointer}
 <div class="wrap">
   <header id="hd">
     <a class="logo" href="#top" aria-label="mykey-one.cz, domů"><span class="emb" aria-hidden="true"></span>mykey-one<small>.cz</small></a>
-    <nav id="nav"><a href="#sluzby">Služby</a><a href="#prace">Moje práce</a><a href="#postup">Postup</a><a class="keep" href="#kontakt">Kontakt</a></nav>
+    <nav id="nav"><a href="#sluzby">Služby</a><a href="#prace">Moje práce</a><a href="#postup">Postup</a><a class="keep" href="#kontakt">Kontakt</a><a class="keep cz" href="klientska-zona/">Klientská zóna</a></nav>
     <div class="hr"><button class="ib tg" id="tg" type="button" aria-label="Přepnout světlý a tmavý režim"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></button><button class="ib mbtn" id="mbtn" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   </header>
+
   <main id="top">
     <div class="hero">
       <div class="hero-emb" role="img" aria-label="Logo mykey-one.cz"></div>
       <h1>Videa, webové stránky a kamery, které <span class="gt">fungují.</span></h1>
       <p class="lead">Jsem mladý student, rád stříhám videa, tvořím webové stránky a také rád vytvářím zabezpečovací systémy (jednodušší formy).</p>
       <p class="typed">Rád dělám: <b id="tw"></b><i class="cur"></i></p>
-      <button class="btn" type="button" data-mail="mtenk@mykey-one.cz" data-who="Mikuláš Tenk">Napsat mi</button><a class="btn ghost" href="#sluzby">Co nabízím</a>
+      <a class="btn" href="#kontakt">Napsat mi</a><a class="btn ghost" href="#sluzby">Co nabízím</a>
+
       <div class="tl" role="group" aria-label="Ukázka střihové časové osy">
         <div class="tctl"><button type="button" id="pp">Pozastavit</button><input type="range" id="rng" min="0" max="600" value="0" aria-label="Pozice ve videu"><output id="tc">0:00 / 1:00</output></div>
         <div class="rows">
@@ -187,7 +194,9 @@ button.btn{border:0;font:600 1rem var(--body);cursor:pointer}
         </div>
       </div>
     </div>
-    <div class="marq" aria-hidden="true"><div class="mq"><span>Střih videí</span><span>✦</span><span>Webové stránky</span><span>✦</span><span>Zabezpečovací systémy</span><span>✦</span><span>Reels a TikTok</span><span>✦</span><span>YouTube</span><span>✦</span><span>Kamerové systémy</span><span>✦</span><span>Střih videí</span><span>✦</span><span>Webové stránky</span><span>✦</span><span>Zabezpečovací systémy</span><span>✦</span><span>Reels a TikTok</span><span>✦</span><span>YouTube</span><span>✦</span><span>Kamerové systémy</span><span>✦</span></div></div>
+
+    <div class="marq" aria-hidden="true"><div class="mq"><span>Střih videí</span><span>✦</span><span>Webové stránky</span><span>✦</span><span>Zabezpečovací systémy</span><span>✦</span><span>Reels a TikTok</span><span>✦</span><span>YouTube</span><span>✦</span><span>Kamery a sady</span><span>✦</span><span>Střih videí</span><span>✦</span><span>Webové stránky</span><span>✦</span><span>Zabezpečovací systémy</span><span>✦</span><span>Reels a TikTok</span><span>✦</span><span>YouTube</span><span>✦</span><span>Kamery a sady</span><span>✦</span></div></div>
+
     <section id="sluzby">
       <h2>S čím vám pomůžu</h2>
       <div class="grid">
@@ -197,12 +206,14 @@ button.btn{border:0;font:600 1rem var(--body);cursor:pointer}
         <div class="card"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Alarmové a kamerové sady</h3><p>Zprovozním celou sadu: nastavení, příslušenství a první test, abyste byli ihned v bezpečí.</p></div>
       </div>
     </section>
+
     <section id="prace">
       <h2>Moje práce</h2>
       <div class="grid">
         <div class="card"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span><h3>Prohlídka školy</h3><p>Webová prohlídka Základní školy Klatovy, Tolstého 765.</p><a class="btn" href="https://prohlidkatolstaku.wixsite.com/domovskastranka" target="_blank" rel="noopener">Otevřít web</a></div>
       </div>
     </section>
+
     <section id="postup">
       <h2>Jak spolupráce probíhá</h2>
       <ol class="steps">
@@ -212,19 +223,21 @@ button.btn{border:0;font:600 1rem var(--body);cursor:pointer}
         <li><strong>Předání</strong><p>Dostanete hotovou práci a vysvětlím, co dělat dál.</p></li>
       </ol>
     </section>
+
     <section id="kontakt" style="border-top:0;padding-top:1rem">
       <div class="contact">
         <h2>Ozvěte se mi</h2>
         <p>Napište mi, s čím potřebujete pomoci a do kdy. Ozvu se vám co nejdříve.</p>
         <div class="links" style="margin-top:0">
-          <button class="btn" type="button" data-mail="kontakt@mykey-one.cz" data-who="Kontakt">Napsat e-mail</button><button class="btn ghost" type="button" data-mail="mtenk@mykey-one.cz" data-who="Mikuláš Tenk">Mikuláš Tenk</button>
+          <button class="btn" id="wm" type="button">Napsat e-mail</button>
           <a class="btn ghost" href="https://www.instagram.com/mykey.tenk/" target="_blank" rel="noopener">Instagram</a>
         </div>
       </div>
     </section>
   </main>
+
   <footer>Vyhrazena všechna práva © 2026 Mykey One · mykey-one.cz</footer>
-<dialog id="md" class="dlg" aria-labelledby="mdt"><h3 id="mdt">Vyberte e-mailovou aplikaci</h3><p class="mdp" id="mdp"></p><div class="mdl"><a class="mo" id="mg" href="#" target="_blank" rel="noopener">Gmail</a><a class="mo" id="mo" href="#" target="_blank" rel="noopener">Outlook</a><a class="mo" id="mm" href="#">Výchozí aplikace v zařízení</a><button class="mo" id="cp" type="button">Zkopírovat adresu</button></div><button class="mc" id="mx" type="button">Zavřít</button></dialog>
+<dialog id="md" class="dlg" aria-labelledby="mdt"><h3 id="mdt">Vyberte e-mailovou aplikaci</h3><p class="mdp">Jako příjemce se předvyplní adresa kontakt@mykey-one.cz.</p><div class="mdl"><a class="mo" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=kontakt@mykey-one.cz" target="_blank" rel="noopener">Gmail</a><a class="mo" href="https://outlook.live.com/mail/0/deeplink/compose?to=kontakt@mykey-one.cz" target="_blank" rel="noopener">Outlook</a><a class="mo" href="mailto:kontakt@mykey-one.cz">Výchozí aplikace v zařízení</a><button class="mo" id="cp" type="button">Zkopírovat adresu</button></div><button class="mc" id="mx" type="button">Zavřít</button></dialog>
 </div>
 <script>
 (function(){
@@ -260,33 +273,31 @@ els.forEach(function(e,i){e.classList.add("rv");e.style.transitionDelay=(i%4)*70
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},d=document,rm=matchMedia("(prefers-reduced-motion: reduce)").matches,fine=matchMedia("(pointer: fine)").matches;
+/* motiv */
 $("tg").onclick=function(){var r=d.documentElement,c=r.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),n=c==="dark"?"light":"dark";r.setAttribute("data-theme",n);try{localStorage.setItem("mk_theme",n)}catch(e){}};
+/* menu */
 var nav=$("nav"),mb=$("mbtn");mb.onclick=function(){var o=nav.classList.toggle("open");mb.setAttribute("aria-expanded",o)};
 nav.addEventListener("click",function(e){if(e.target.tagName==="A"){nav.classList.remove("open");mb.setAttribute("aria-expanded","false")}});
+/* psaní */
 var w=["střih videí","tvorbu webových stránek","zabezpečovací systémy"],i=0,j=0,del=false,tw=$("tw");
 if(rm){tw.textContent="střih videí, webové stránky i zabezpečovací systémy"}else{(function tick(){var t=w[i],dl;j+=del?-1:1;tw.textContent=t.slice(0,j);dl=del?35:80;if(!del&&j===t.length){del=true;dl=1500}else if(del&&j===0){del=false;i=(i+1)%w.length;dl=300}setTimeout(tick,dl)})()}
+/* pruh průběhu, nahoru, hlavička */
 var bar=d.createElement("div");bar.className="prog";d.body.appendChild(bar);
 var up=d.createElement("button");up.className="ib up";up.type="button";up.setAttribute("aria-label","Nahoru");up.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';d.body.appendChild(up);
 up.onclick=function(){scrollTo({top:0,behavior:rm?"auto":"smooth"})};
 var hd=$("hd"),tk=false;
 function sc(){tk=false;var m=d.documentElement.scrollHeight-innerHeight,y=scrollY;bar.style.transform="scaleX("+(m>0?y/m:0)+")";up.classList.toggle("show",y>600);hd.classList.toggle("stuck",y>10)}
 addEventListener("scroll",function(){if(!tk){tk=true;requestAnimationFrame(sc)}},{passive:true});sc();
-var links={},secs=[],lock=0;
-nav.querySelectorAll("a").forEach(function(a){var k=a.getAttribute("href").slice(1);links[k]=a;var e=$(k);if(e)secs.push(e)});
-function setAct(k){Object.keys(links).forEach(function(x){links[x].classList.toggle("act",x===k)})}
-function spy(){if(lock)return;var y=innerHeight*.3,cur=null;secs.forEach(function(e){if(e.getBoundingClientRect().top<=y)cur=e.id});setAct(cur)}
-nav.addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;var k=a.getAttribute("href").slice(1);setAct(k);lock=1;clearTimeout(window._lk);window._lk=setTimeout(function(){lock=0;spy()},1200)});
-["wheel","touchstart","keydown"].forEach(function(n){addEventListener(n,function(){lock=0},{passive:true})});
-addEventListener("scroll",spy,{passive:true});spy();
+/* zvýraznění menu */
+if("IntersectionObserver" in window){var links={};nav.querySelectorAll("a").forEach(function(a){links[a.getAttribute("href").slice(1)]=a});
+var so=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){Object.keys(links).forEach(function(k){links[k].classList.toggle("act",k===e.target.id)})}})},{rootMargin:"-45% 0px -50% 0px"});
+Object.keys(links).forEach(function(k){var s=$(k);if(s)so.observe(s)})}
+/* světlo na kartách a magnetická tlačítka */
 if(fine&&!rm){d.querySelectorAll(".grid .card").forEach(function(c){c.addEventListener("mousemove",function(e){var r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")})});
 d.querySelectorAll(".btn").forEach(function(b){b.addEventListener("mousemove",function(e){var r=b.getBoundingClientRect();b.style.transform="translate("+(e.clientX-r.left-r.width/2)*.18+"px,"+(e.clientY-r.top-r.height/2)*.25+"px)"});b.addEventListener("mouseleave",function(){b.style.transform=""})})}
-var MAIL="",dlg=$("md");
-function openMail(addr,who){MAIL=addr;$("mdp").textContent=who+" – jako příjemce se předvyplní adresa "+addr+".";
-$("mg").href="https://mail.google.com/mail/?view=cm&fs=1&to="+addr;
-$("mo").href="https://outlook.live.com/mail/0/deeplink/compose?to="+addr;
-$("mm").href="mailto:"+addr;
-if(dlg.showModal)dlg.showModal();else location.href="mailto:"+addr}
-d.querySelectorAll("[data-mail]").forEach(function(b){b.addEventListener("click",function(){openMail(b.getAttribute("data-mail"),b.getAttribute("data-who"))})});
+/* e-mail */
+var MAIL="kontakt@mykey-one.cz",dlg=$("md");
+$("wm").onclick=function(){if(dlg.showModal)dlg.showModal();else location.href="mailto:"+MAIL};
 $("mx").onclick=function(){dlg.close()};
 dlg.addEventListener("click",function(e){if(e.target===dlg)dlg.close()});
 dlg.querySelectorAll("a").forEach(function(a){a.addEventListener("click",function(){setTimeout(function(){dlg.close()},250)})});
