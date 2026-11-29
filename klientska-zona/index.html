@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klientská zóna | mykey-one.cz</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg: #0f1218;
+            --panel: #171c25;
+            --line: #2a3140;
+            --text: #e9edf3;
+            --muted: #8c96a8;
+            --accent: #4cc9f0;
+            --accent-ink: #06222c;
+            --ok: #4ade80;
+            --err: #ff6b6b;
+            --radius: 10px;
+        }
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg: #eef1f5;
+                --panel: #ffffff;
+                --line: #d3d9e3;
+                --text: #141922;
+                --muted: #5d6879;
+                --accent: #0a84b0;
+                --accent-ink: #ffffff;
+                --ok: #15803d;
+                --err: #c62828;
+            }
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            margin: 0;
+            font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 32px 16px;
+        }
+        .hidden { display: none !important; }
+
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+        .brand .wordmark { font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
+        .brand .wordmark span { color: var(--accent); }
+
+        .frame {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 32px 28px 28px;
+            margin-bottom: 24px;
+        }
+        .frame::before, .frame::after,
+        .frame > .c1, .frame > .c2 {
+            content: "";
+            position: absolute;
+            width: 18px; height: 18px;
+            border: 2px solid var(--accent);
+            pointer-events: none;
+        }
+        .frame::before { top: -7px; left: -7px; border-right: 0; border-bottom: 0; }
+        .frame::after { bottom: -7px; right: -7px; border-left: 0; border-top: 0; }
+        .frame > .c1 { top: -7px; right: -7px; border-left: 0; border-bottom: 0; }
+        .frame > .c2 { bottom: -7px; left: -7px; border-right: 0; border-top: 0; }
+
+        .steps { display: flex; gap: 8px; margin-bottom: 24px; }
+        .steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); transition: background .25s; }
+        .steps i.on { background: var(--accent); }
+
+        h1 { font-size: 1.5rem; margin: 0 0 6px; letter-spacing: -0.02em; }
+        h3 { margin: 22px 0 10px; font-size: 1.05rem; border-top: 1px solid var(--line); padding-top: 18px; }
+        p.lead { margin: 0 0 22px; color: var(--muted); font-size: .95rem; }
+
+        label { display: block; font-size: .85rem; font-weight: 700; margin-bottom: 6px; }
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            font: inherit;
+            color: var(--text);
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        input::placeholder { color: var(--muted); opacity: .7; }
+        input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+        input.code { text-align: center; font-size: 1.6rem; letter-spacing: .5em; padding-left: calc(14px + .5em); font-weight: 700; }
+
+        button {
+            width: 100%;
+            padding: 12px 14px;
+            font: inherit;
+            font-weight: 700;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: filter .15s, background .15s;
+        }
+        button.primary { background: var(--accent); color: var(--accent-ink); }
+        button.primary:hover { filter: brightness(1.08); }
+        button.ghost { background: transparent; color: var(--text); border-color: var(--line); margin-top: 10px; }
+        button.ghost:hover { background: var(--bg); }
+        button:disabled { opacity: .55; cursor: wait; }
+
+        .msg { min-height: 1.3em; margin: 12px 0 0; font-size: .9rem; color: var(--err); }
+
+        .status { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--ok); margin-bottom: 14px; }
+        .status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent); }
+        
+        .orders-box { display: grid; gap: 10px; max-height: 220px; overflow-y: auto; }
+        .order-card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--bg); display: flex; justify-content: space-between; align-items: center; }
+        .order-card strong { display: block; font-size: 0.95rem; }
+        .order-card small { color: var(--muted); }
+        .badge { font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+        
+        .chat-box { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+        .chat-msg { padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; max-width: 82%; word-wrap: break-word; }
+        .chat-msg.klient { background: color-mix(in srgb, var(--accent) 20%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); align-self: flex-end; }
+        .chat-msg.admin { background: var(--panel); border: 1px solid var(--line); align-self: flex-start; }
+        .chat-meta { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
+
+        .empty { color: var(--muted); font-size: .9rem; margin: 10px 0; text-align: center; }
+        footer { color: var(--muted); font-size: .8rem; }
+    </style>
+</head>
+<body>
+
+    <div class="brand">
+        <div class="wordmark">mykey<span>-one</span>.cz</div>
+    </div>
+
+    <main class="frame">
+        <span class="c1"></span><span class="c2"></span>
+
+        <div class="steps" aria-hidden="true">
+            <i id="step1" class="on"></i><i id="step2"></i><i id="step3"></i>
+        </div>
+
+        <!-- 1. PŘIHLÁŠENÍ -->
+        <section id="login-section">
+            <h1>Klientská zóna</h1>
+            <p class="lead">Přihlaste se do svého účtu.</p>
+            <label for="email">E-mail</label>
+            <input type="email" id="email" placeholder="jmeno@email.cz" autocomplete="email">
+            <label for="password">Heslo</label>
+            <input type="password" id="password" placeholder="Vaše heslo" autocomplete="current-password">
+            <button id="login-btn" class="primary">Přihlásit se</button>
+            <p id="login-error" class="msg" role="alert"></p>
+        </section>
+
+        <!-- 2. 2FA -->
+        <section id="mfa-section" class="hidden">
+            <h1>Ověření totožnosti</h1>
+            <p class="lead">Zadejte 6místný kód z autentizační aplikace.</p>
+            <label for="totp-code">Ověřovací kód</label>
+            <input type="text" id="totp-code" class="code" placeholder="000000" maxlength="6"
+                   inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+            <button id="mfa-btn" class="primary">Ověřit kód</button>
+            <button id="mfa-back" class="ghost">Zpět na přihlášení</button>
+            <p id="mfa-error" class="msg" role="alert"></p>
+        </section>
+
+        <!-- 3. ZAKÁZKY A KOMUNIKACE -->
+        <section id="app-section" class="hidden">
+            <div class="status">Ověřeno dvoufázově (AAL2)</div>
+            <h1>Klientský přehled</h1>
+            
+            <h3>Vaše zakázky</h3>
+            <div id="orders-container" class="orders-box">
+                <p class="empty">Načítám…</p>
+            </div>
+
+            <h3>Zprávy</h3>
+            <div id="chat-container" class="chat-box"></div>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="chat-input" placeholder="Napište zprávu..." style="margin-bottom:0;">
+                <button id="send-chat-btn" class="primary" style="width: 110px;">Odeslat</button>
+            </div>
+
+            <button id="logout-btn" class="ghost" style="margin-top: 20px;">Odhlásit se</button>
+        </section>
+    </main>
+
+    <footer>© mykey-one.cz</footer>
+
+    <script>
+        const SUPABASE_URL = 'https://ujmkmtykwrkawqgxtlcw.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_dXqTlfyna3v5yX8f6zu9vQ_zwavhzG3';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let activeFactorId = null;
+        let currentUserId = null;
+        let clientData = { zakázky: [], zpravy: [] };
+        const $ = (id) => document.getElementById(id);
+
+        function setStep(n) {
+            [1, 2, 3].forEach(i => $('step' + i).classList.toggle('on', i <= n));
+        }
+        function show(sectionId) {
+            ['login-section', 'mfa-section', 'app-section'].forEach(id => $(id).classList.toggle('hidden', id !== sectionId));
+            setStep({ 'login-section': 1, 'mfa-section': 2, 'app-section': 3 }[sectionId]);
+        }
+        function busy(btn, isBusy, text) {
+            btn.disabled = isBusy;
+            if (text) btn.textContent = text;
+        }
+
+        async function login() {
+            const email = $('email').value.trim();
+            const password = $('password').value;
+            const errorEl = $('login-error');
+            const btn = $('login-btn');
+            errorEl.textContent = '';
+            if (!email || !password) { errorEl.textContent = 'Vyplňte e-mail i heslo.'; return; }
+
+            busy(btn, true, 'Přihlašuji…');
+            const { error } = await sb.auth.signInWithPassword({ email, password });
+            busy(btn, false, 'Přihlásit se');
+            if (error) { errorEl.textContent = 'Neplatné údaje.'; return; }
+
+            checkAalAndProceed();
+        }
+
+        async function checkAalAndProceed() {
+            const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+            if (error || !data) {
+                $('login-error').textContent = 'Neplatné údaje.';
+                return;
+            }
+
+            if (data.nextLevel === 'aal2' && data.currentLevel === 'aal1') {
+                const ok = await prepareMfaChallenge();
+                if (!ok) { $('login-error').textContent = 'Neplatné údaje.'; return; }
+                show('mfa-section');
+                $('totp-code').focus();
+            } else {
+                show('app-section');
+                loadClientData();
+            }
+        }
+
+        async function prepareMfaChallenge() {
+            const { data: factors, error } = await sb.auth.mfa.listFactors();
+            if (error || !factors) return false;
+            const totpFactor = factors.totp.find(f => f.status === 'verified');
+            if (!totpFactor) return false;
+            activeFactorId = totpFactor.id;
+            return true;
+        }
+
+        async function verifyMfa() {
+            const code = $('totp-code').value.trim();
+            const errorEl = $('mfa-error');
+            const btn = $('mfa-btn');
+            errorEl.textContent = '';
+            if (!/^\d{6}$/.test(code)) { errorEl.textContent = 'Neplatné údaje.'; return; }
+
+            busy(btn, true, 'Ověřuji…');
+            const { data: challengeData, error: challengeError } = await sb.auth.mfa.challenge({ factorId: activeFactorId });
+            if (challengeError || !challengeData) {
+                busy(btn, false, 'Ověřit kód');
+                errorEl.textContent = 'Neplatné údaje.';
+                return;
+            }
+
+            const { error: verifyError } = await sb.auth.mfa.verify({
+                factorId: activeFactorId,
+                challengeId: challengeData.id,
+                code: code
+            });
+
+            if (verifyError) {
+                busy(btn, false, 'Ověřit kód');
+                errorEl.textContent = 'Neplatné údaje.';
+                $('totp-code').select();
+                return;
+            }
+
+            await sb.auth.refreshSession();
+            busy(btn, false, 'Ověřit kód');
+            show('app-section');
+            loadClientData();
+        }
+
+        async function loadClientData() {
+            const { data: { user } } = await sb.auth.getUser();
+            if (!user) return;
+            currentUserId = user.id;
+
+            const { data, error } = await sb.storage.from('klienti').download(`${currentUserId}/data.json`);
+
+            if (!error && data) {
+                try {
+                    const text = await data.text();
+                    clientData = JSON.parse(text);
+                    if (!Array.isArray(clientData.zakázky)) clientData.zakázky = [];
+                    if (!Array.isArray(clientData.zpravy)) clientData.zpravy = [];
+                } catch (e) {
+                    clientData = { zakázky: [], zpravy: [] };
+                }
+            } else {
+                clientData = { zakázky: [], zpravy: [] };
+            }
+
+            renderOrders();
+            renderChat();
+        }
+
+        function renderOrders() {
+            const container = $('orders-container');
+            container.innerHTML = '';
+
+            if (clientData.zakázky.length === 0) {
+                container.innerHTML = '<p class="empty">Zatím zde nemáte žádné zakázky.</p>';
+                return;
+            }
+
+            clientData.zakázky.forEach(order => {
+                const card = document.createElement('div');
+                card.className = 'order-card';
+                card.innerHTML = `
+                    <div>
+                        <strong>${escapeHtml(order.nazev)}</strong>
+                        <small>${escapeHtml(order.cena)} &bull; ${escapeHtml(order.datum || '')}</small>
+                    </div>
+                    <span class="badge">${escapeHtml(order.stav)}</span>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderChat() {
+            const container = $('chat-container');
+            container.innerHTML = '';
+
+            if (clientData.zpravy.length === 0) {
+                container.innerHTML = '<p class="empty">Zatím žádné zprávy.</p>';
+                return;
+            }
+
+            clientData.zpravy.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = `chat-msg ${msg.autor === 'klient' ? 'klient' : 'admin'}`;
+                div.innerHTML = `
+                    <span class="chat-meta">${msg.autor === 'klient' ? 'Vy' : 'Podpora'} &bull; ${escapeHtml(msg.datum)}</span>
+                    ${escapeHtml(msg.text)}
+                `;
+                container.appendChild(div);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            const text = $('chat-input').value.trim();
+            if (!text || !currentUserId) return;
+
+            const btn = $('send-chat-btn');
+            busy(btn, true, 'Odesílám…');
+
+            const now = new Date();
+            const timestamp = now.toLocaleDateString('cs-CZ') + ' ' + now.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+
+            clientData.zpravy.push({
+                autor: 'klient',
+                text: text,
+                datum: timestamp
+            });
+
+            const jsonString = JSON.stringify(clientData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+
+            const { error } = await sb.storage.from('klienti').upload(`${currentUserId}/data.json`, blob, {
+                upsert: true,
+                contentType: 'application/json'
+            });
+
+            busy(btn, false, 'Odeslat');
+
+            if (!error) {
+                $('chat-input').value = '';
+                renderChat();
+            } else {
+                alert('Zprávu se nepodařilo odeslat.');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+        }
+
+        async function logout() {
+            await sb.auth.signOut();
+            location.reload();
+        }
+
+        $('login-btn').addEventListener('click', login);
+        $('mfa-btn').addEventListener('click', verifyMfa);
+        $('send-chat-btn').addEventListener('click', sendChatMessage);
+        $('logout-btn').addEventListener('click', logout);
+        $('mfa-back').addEventListener('click', logout);
+        ['email', 'password'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
+        $('totp-code').addEventListener('keydown', e => { if (e.key === 'Enter') verifyMfa(); });
+        $('totp-code').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
+        $('chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendChatMessage(); });
+
+        sb.auth.getSession().then(({ data }) => { if (data.session) checkAalAndProceed(); });
+    </script>
+</body>
+</html>
