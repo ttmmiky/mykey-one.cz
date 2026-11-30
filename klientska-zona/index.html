@@ -78,6 +78,9 @@ h2{font:800 1.4rem/1.15 var(--head);letter-spacing:-.02em;margin:0}
 .gt{background:linear-gradient(90deg,var(--accent),#4dc3ff 50%,var(--signal),var(--accent));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gs 7s linear infinite}
 @keyframes gs{to{background-position:200% 0}}
 .btn+.btn{margin-top:.7rem}
+.qr{background:#fff;border-radius:.5rem;padding:1rem;margin:0 0 .9rem;text-align:center}
+.qr img{width:min(12.5rem,100%);height:auto;display:block;margin:0 auto}
+.secret{font-size:.85rem;color:var(--muted);word-break:break-all;margin:0 0 1.1rem}
 
 /* přehled */
 .dash{padding:1.5rem 0 3rem}
@@ -146,6 +149,18 @@ footer{padding:1.5rem 0 2.5rem;color:var(--muted);font-size:.95rem;text-align:ce
             <button id="mfa-back" class="btn ghost block" type="button">Zpět na přihlášení</button>
             <p id="mfa-error" class="msg" role="alert"></p>
           </section>
+
+          <section id="enroll-section" class="hidden">
+            <h1>Nastavení <span class="gt">2FA.</span></h1>
+            <p class="lead">Váš účet musí být chráněn dvoufázovým ověřením. Naskenujte QR kód v aplikaci (např. Google Authenticator) a potvrďte kódem.</p>
+            <div class="qr" id="qr-container"></div>
+            <p class="secret" id="secret-text"></p>
+            <label for="enroll-code">Kód z aplikace</label>
+            <input type="text" id="enroll-code" class="code" placeholder="000000" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+            <button id="enroll-btn" class="btn block" type="button">Aktivovat 2FA</button>
+            <button id="enroll-back" class="btn ghost block" type="button">Zpět na přihlášení</button>
+            <p id="enroll-error" class="msg" role="alert"></p>
+          </section>
         </div>
       </div>
     </div>
@@ -212,9 +227,8 @@ function show(sectionId) {
   const isApp = sectionId === 'app-section';
   $('auth').classList.toggle('hidden', isApp);
   $('app-section').classList.toggle('hidden', !isApp);
-  $('login-section').classList.toggle('hidden', sectionId !== 'login-section');
-  $('mfa-section').classList.toggle('hidden', sectionId !== 'mfa-section');
-  setStep({ 'login-section': 1, 'mfa-section': 2, 'app-section': 3 }[sectionId]);
+  ['login-section', 'mfa-section', 'enroll-section'].forEach(id => $(id).classList.toggle('hidden', id !== sectionId));
+  setStep({ 'login-section': 1, 'mfa-section': 2, 'enroll-section': 2, 'app-section': 3 }[sectionId]);
 }
 function busy(btn, isBusy, text) { btn.disabled = isBusy; if (text) btn.textContent = text; }
 
@@ -238,24 +252,87 @@ async function checkAalAndProceed() {
   const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error || !data) { $('login-error').textContent = 'Neplatné údaje.'; return; }
 
-  if (data.nextLevel === 'aal2' && data.currentLevel === 'aal1') {
-    const ok = await prepareMfaChallenge();
-    if (!ok) { $('login-error').textContent = 'Neplatné údaje.'; return; }
+  // Už ověřeno druhým krokem (aal2) – pustit dál
+  if (data.currentLevel === 'aal2') {
+    show('app-section');
+    loadClientData();
+    return;
+  }
+
+  const { data: factors, error: factorsError } = await sb.auth.mfa.listFactors();
+  if (factorsError || !factors) { $('login-error').textContent = 'Neplatné údaje.'; return; }
+
+  const verifiedFactor = (factors.totp || []).find(f => f.status === 'verified');
+
+  if (verifiedFactor) {
+    activeFactorId = verifiedFactor.id;
     show('mfa-section');
     $('totp-code').focus();
   } else {
-    show('app-section');
-    loadClientData();
+    // 2FA je povinná: klient bez ověřeného faktoru ji musí nejdřív nastavit
+    await setupNewMfa(factors.all || []);
   }
 }
 
-async function prepareMfaChallenge() {
-  const { data: factors, error } = await sb.auth.mfa.listFactors();
-  if (error || !factors) return false;
-  const totpFactor = factors.totp.find(f => f.status === 'verified');
-  if (!totpFactor) return false;
-  activeFactorId = totpFactor.id;
-  return true;
+async function setupNewMfa(allFactors) {
+  // smaž rozdělaná (neověřená) nastavení z minula, jinak by zápis selhal
+  for (const f of allFactors) {
+    if (f.factor_type === 'totp' && f.status !== 'verified') {
+      await sb.auth.mfa.unenroll({ factorId: f.id });
+    }
+  }
+
+  const { data, error } = await sb.auth.mfa.enroll({
+    factorType: 'totp',
+    issuer: 'mykey-one.cz',
+    friendlyName: 'Klientská zóna ' + Date.now()
+  });
+
+  if (error || !data) { $('login-error').textContent = 'Nastavení 2FA se nepodařilo. Zkuste to znovu.'; show('login-section'); return; }
+
+  activeFactorId = data.id;
+  const img = document.createElement('img');
+  img.src = data.totp.qr_code;
+  img.alt = 'QR kód pro 2FA';
+  $('qr-container').innerHTML = '';
+  $('qr-container').appendChild(img);
+  $('secret-text').textContent = 'Tajný klíč: ' + data.totp.secret;
+  show('enroll-section');
+  $('enroll-code').focus();
+}
+
+async function verifyEnrollment() {
+  const code = $('enroll-code').value.trim();
+  const errorEl = $('enroll-error');
+  const btn = $('enroll-btn');
+  errorEl.textContent = '';
+  if (!/^\d{6}$/.test(code)) { errorEl.textContent = 'Neplatné údaje.'; return; }
+
+  busy(btn, true, 'Aktivuji…');
+  const { data: challengeData, error: challengeError } = await sb.auth.mfa.challenge({ factorId: activeFactorId });
+  if (challengeError || !challengeData) {
+    busy(btn, false, 'Aktivovat 2FA');
+    errorEl.textContent = 'Neplatné údaje.';
+    return;
+  }
+
+  const { error: verifyError } = await sb.auth.mfa.verify({
+    factorId: activeFactorId,
+    challengeId: challengeData.id,
+    code: code
+  });
+
+  if (verifyError) {
+    busy(btn, false, 'Aktivovat 2FA');
+    errorEl.textContent = 'Neplatné údaje.';
+    $('enroll-code').select();
+    return;
+  }
+
+  await sb.auth.refreshSession();
+  busy(btn, false, 'Aktivovat 2FA');
+  show('app-section');
+  loadClientData();
 }
 
 async function verifyMfa() {
@@ -293,6 +370,10 @@ async function verifyMfa() {
 }
 
 async function loadClientData() {
+  // data se načítají jen po ověření druhým krokem
+  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (!aal || aal.currentLevel !== 'aal2') { show('login-section'); return; }
+
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return;
   currentUserId = user.id;
@@ -403,6 +484,10 @@ $('mfa-btn').addEventListener('click', verifyMfa);
 $('send-chat-btn').addEventListener('click', sendChatMessage);
 $('logout-btn').addEventListener('click', logout);
 $('mfa-back').addEventListener('click', logout);
+$('enroll-btn').addEventListener('click', verifyEnrollment);
+$('enroll-back').addEventListener('click', logout);
+$('enroll-code').addEventListener('keydown', e => { if (e.key === 'Enter') verifyEnrollment(); });
+$('enroll-code').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
 ['email', 'password'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
 $('totp-code').addEventListener('keydown', e => { if (e.key === 'Enter') verifyMfa(); });
 $('totp-code').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
